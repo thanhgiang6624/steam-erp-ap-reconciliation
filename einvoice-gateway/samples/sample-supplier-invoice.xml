@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+  <DLHDon Id="HDon_0000842">
+    <TTChung>
+      <PBan>2.0.1</PBan>
+      <THDon>Hóa đơn giá trị gia tăng</THDon>
+      <KHMSHDon>1</KHMSHDon>
+      <KHHDon>C26TBB</KHHDon>
+      <SHDon>0000842</SHDon>
+      <NLap>2026-12-11</NLap>
+      <DVTTe>VND</DVTTe>
+      <TGia>1</TGia>
+      <TTKhac>
+        <TTin>
+          <TTruong>POReference</TTruong>
+          <KDLieu>string</KDLieu>
+          <DLieu>PO-2026-0031</DLieu>
+        </TTin>
+        <TTin>
+          <TTruong>InvoiceUuid</TTruong>
+          <KDLieu>string</KDLieu>
+          <DLieu>INV-XML-2026-88412</DLieu>
+        </TTin>
+      </TTKhac>
+    </TTChung>
+    <NDHDon>
+      <NBan>
+        <Ten>Công ty TNHH Thiết bị Giáo dục Công nghệ Việt</Ten>
+        <MST>0108889999</MST>
+        <DChi>Cầu Giấy, Hà Nội</DChi>
+      </NBan>
+      <NMua>
+        <Ten>Hệ thống Đào tạo Công nghệ STEAM Việt Nam</Ten>
+        <MST>0109991111</MST>
+        <DChi>Thanh Xuân, Hà Nội</DChi>
+      </NMua>
+      <DSHHDVu>
+        <HHDVu>
+          <STT>1</STT>
+          <MHHDVu>KIT-SPIKE-PRIME</MHHDVu>
+          <THHDVu>Bộ Lego Education Spike Prime</THHDVu>
+          <DVTinh>Bộ</DVTinh>
+          <SLuong>10</SLuong>
+          <DGia>11500000</DGia>
+          <TSuat>8%</TSuat>
+          <ThTien>115000000</ThTien>
+          <TThue>9200000</TThue>
+          <TgTien>124200000</TgTien>
+        </HHDVu>
+      </DSHHDVu>
+      <TToan>
+        <TgTCThue>115000000</TgTCThue>
+        <TgTThue>9200000</TgTThue>
+        <TgTTTBSo>124200000</TgTTTBSo>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+  <DSCKS>
+    <NBan>
+      <NgayKy>2026-12-11T16:45:00Z</NgayKy>
+    <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>DBjm/dbw5Wo8WO81jJA3KfoJBmW6MuFqEMN32uP3iMQ=</DigestValue></Reference></SignedInfo><SignatureValue>HLNvAIOCP/mRjXgHBFh0sNmZN43NnCdNzfvKWUNQ2OIDfhmx8jSeWWQ5rKAkGKqOWbW602LfqdeRkoqjIZX9e3UDili+3MGRkYFxkNbQ4MjWED/0xZaJZpBNSADpA7Ba6MqyQO5BQdR7/cZPKmxoatEXFHkiqrAiMGyu6nl99KAg6QY0+4LieLZlxUuMeMGQq0LzArt85hFRHD5Hn9vnJRTre0FXgRd4XDiAeNXa5QQlQEIagmM4rirOEGPwfuUvXBmVk5TLi21dc4Djop+g7fItiZ01Y1s5qmw5U7rSSP9yofA9uq2bKHciQvx9pFt3Akg159LHJs5j+T47Fh7xyA==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIDVDCCAjygAwIBAgIIcOYn8pD33vIwDQYJKoZIhvcNAQELBQAwSzELMAkGA1UEBhMCVk4xFjAUBgNVBAoTDVNURUFNIFZpZXRuYW0xJDAiBgNVBAMTG1NURUFNIEVSUCBFLUludm9pY2UgVGVzdCBDQTAeFw0yNjEyMTIwOTIyMDRaFw0zMTEyMTIwOTI3MDRaMEsxCzAJBgNVBAYTAlZOMRYwFAYDVQQKEw1TVEVBTSBWaWV0bmFtMSQwIgYDVQQDExtTVEVBTSBFUlAgRS1JbnZvaWNlIFRlc3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDZpfBcOJOzJu5alJTu9NyO1+GkySdMamR3fRs51UOyG3JZy61HlfEk6x1gyhsd5XjeUC/O3s2z+kpWbc8foGJBizA8MhP2FUalxuwVb0gg42s7NCXKH8tZdE0euuvVWyV0sGjcpwk5F2OedcvWCv1TsLYJ1SAqbM/3vNvp758A4Q/5O0oUbOKCrEwwYQoznWZfWddisHJAHY64CiW1eJ1e6aF9pPbh3usyNT92e3Lj2BBEEqfhFAnGCgoTLhRGqjwfvKZ3ANKQUgc6Szak+P8tO7rmBd++xlfkh72HrXDho13HVwkCqTEXI/aN5BDyMESvrsGWqTYCd2nDrLcjwtqVAgMBAAGjPDA6MAkGA1UdEwQCMAAwDgYDVR0PAQH/BAQDAgbAMB0GA1UdDgQWBBTohGIT3h7GseWuy6pTt2FIbyrrcTANBgkqhkiG9w0BAQsFAAOCAQEASQaipaOge4pCqkCtx0A90O6IHFFrxOFDCmjhrK4TLd+KhVt6sF3LIzZu+fZv9Q0PpiZ+rK+hmuyuorLomA19MwGpOlnJP6nyTbsoOhDZUW/6W/2/jBvx1swypILGjgohlf4OS6bNTBr29ctkQXYe2Zdet+wnSWhQ93rdztgDNO1TgKXK0wbIixjIPLgOtNXWyByaxtsnsnbJh0JdIGJs4UbmLDSzO445lMhiSyhNwGgH3Vo9Hp9cKZouoBsCER64TOt6YdfH52TnsaY4PMxyFjzsiEIEl1KLbCpowStxSmEgNWkyyhQpxrFXGuZRB4Y4zC3q5KP9WgJxR2J0w9DpJw==</X509Certificate></X509Data></KeyInfo></Signature></NBan>
+  </DSCKS>
+</HDon>

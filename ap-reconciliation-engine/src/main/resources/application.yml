@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: ap-reconciliation-engine
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ap_reconciliation_db}
+    username: ${SPRING_DATASOURCE_USERNAME:erp_admin}
+    password: ${SPRING_DATASOURCE_PASSWORD:ErpSecret2026!}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    defer-datasource-initialization: true
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  sql:
+    init:
+      mode: always
+      separator: ";;"
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:erp_mq}
+    password: ${SPRING_RABBITMQ_PASSWORD:MqSecret2026!}
+
+erp:
+  odoo-base-url: ${ODOO_BASE_URL:http://odoo-core:8069}
+  omnichannel-hub-url: ${OMNICHANNEL_HUB_URL:http://omnichannel-hub:3000}
+  internal-api-key: ${INTERNAL_SERVICE_SECRET:${ODOO_API_KEY:dev_odoo_api_key_2026}}
+  price-tolerance-percent: 0.5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
