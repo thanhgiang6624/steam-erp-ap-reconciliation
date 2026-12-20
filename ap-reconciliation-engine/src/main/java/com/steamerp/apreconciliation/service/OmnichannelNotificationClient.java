@@ -58,9 +58,11 @@ public class OmnichannelNotificationClient {
         alert.setPoNumber(poNumber);
         alert.setSupplierInvoiceNumber(supplierInvoiceNumber);
         alert.setDiscrepancies(discrepancies);
-        alert.setMessage("Phát hiện sai lệch đối soát 3 chiều cho PO " + poNumber
+        String summaryText = "Phát hiện sai lệch đối soát 3 chiều cho PO " + poNumber
                 + " / Hóa đơn " + supplierInvoiceNumber
-                + " (" + discrepancies.size() + " lỗi). Đã khóa thanh toán.");
+                + " (" + discrepancies.size() + " lỗi). Đã khóa thanh toán.";
+        alert.setSummary(summaryText);
+        alert.setMessage(summaryText);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

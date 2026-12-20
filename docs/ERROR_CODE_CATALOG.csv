@@ -1,0 +1,21 @@
+Code,HTTP_Status,Service,Category,Trigger_Condition,Resolution_Guidance
+HEALTH_OK,200,einvoice-gateway; ap-reconciliation-engine,Health,GET /health endpoint succeeds,No action required; service is UP
+EINVOICE_ISSUED,201 / 200,einvoice-gateway,Success / Replay,Tuition Circular 78 XML signed (201) or replayed from Redis idempotency:einvoice:{key} (200),On 200 replay return cached metadata without re-issuing tax invoice
+SUPPLIER_INVOICE_VERIFIED,202,einvoice-gateway,Success,Supplier XMLDSig verified and published to erp.finance.exchange (invoice.supplier.verified),Track async reconciliation via GET /api/v1/ap/reconciliations/{poNumber}
+RECONCILIATIONS_LISTED,200,ap-reconciliation-engine,Success,GET /api/v1/ap/reconciliations returns all reconciliation results,Read-only query succeeded
+RECONCILIATIONS_BY_PO,200,ap-reconciliation-engine,Success,GET /api/v1/ap/reconciliations/{poNumber} returns matching records,Read-only query succeeded
+AUDIT_LOGS_LISTED,200,ap-reconciliation-engine,Success,GET /api/v1/ap/audit-logs returns ordered append-only records,Read-only query succeeded
+AUDIT_CHAIN_VALID,200,ap-reconciliation-engine,Audit,GET /api/v1/ap/audit-logs/verify-chain verifies every SHA-256 link from GENESIS,Ledger integrity verified; no tampering detected
+ERR_AUDIT_CHAIN_BROKEN,200,ap-reconciliation-engine,Audit,verifyChainIntegrity detects previous_hash mismatch or current_hash tampering (valid=false),Escalate immediately to Finance Audit & Security; inspect broken_at_id
+ERR_UNAUTHORIZED,401,einvoice-gateway,Security,Missing or mismatched X-Internal-Api-Key or unconfigured INTERNAL_SERVICE_SECRET,Send valid internal secret in X-Internal-Api-Key header
+ERR_MISSING_IDEMPOTENCY_KEY,400,einvoice-gateway,Validation,Both X-Idempotency-Key header and idempotency_key body field are empty,Provide a unique deterministic idempotency_key per tuition order
+ERR_INVALID_INVOICE_PAYLOAD,400,einvoice-gateway,Validation,"Blank order_name, empty items, total_amount < 0, quantity <= 0, unit_price < 0, or vat_rate < 0",Correct line item quantities/prices and non-negative totals
+ERR_EMPTY_XML_PAYLOAD,400,einvoice-gateway,Validation,Missing multipart 'file' and empty request body on /upload-xml or /sign-sample,Upload non-empty UTF-8 XML file or send raw application/xml body
+ERR_MALFORMED_XML,400,einvoice-gateway,Validation,Invalid XML syntax submitted to /api/v1/einvoice/supplier/sign-sample,Validate XML document structure before signing
+ERR_INVALID_XML_SIGNATURE,422,einvoice-gateway,Cryptography,"Missing <Signature>, non-root Reference URI (XSW), missing <X509Certificate>, or signature tampering",Reject supplier invoice and request validly signed Circular 78 XML
+ERR_INTERNAL_SERVER,500,ap-reconciliation-engine,System,Unhandled exception intercepted by GlobalExceptionHandler,Inspect ap-reconciliation-engine logs and PostgreSQL/RabbitMQ health
+VENDOR_TAX_CODE_MISMATCH,N/A (DISCREPANCY),ap-reconciliation-engine,BR-04 Discrepancy,INV.seller.tax_code does not match PO.vendor_tax_code,Status set to PAYMENT_LOCKED; verify supplier MST on PO vs XML
+PRODUCT_NOT_ON_PO,N/A (DISCREPANCY),ap-reconciliation-engine,BR-04 Discrepancy,Invoice line product_code does not exist on PO.po_lines,Status set to PAYMENT_LOCKED; amend PO or reject wrong-SKU invoice
+QUANTITY_EXCEEDS_GRN,N/A (DISCREPANCY),ap-reconciliation-engine,BR-04 Discrepancy,Cumulative invoiced quantity exceeds sum of DONE GRN received_qty,Status set to PAYMENT_LOCKED; wait for warehouse DONE GRN or credit note
+PRICE_EXCEEDS_TOLERANCE,N/A (DISCREPANCY),ap-reconciliation-engine,BR-04 Discrepancy,|INV.unit_price - PO.unit_price| / PO.unit_price > 0.005 (0.5%),Status set to PAYMENT_LOCKED; require Procurement price variance approval
+EMPTY_INVOICE_ITEMS,N/A (DISCREPANCY),ap-reconciliation-engine,BR-04 Discrepancy,Supplier invoice payload contains zero line items,Status set to PAYMENT_LOCKED; inspect <DSHHDVu> nodes in source XML

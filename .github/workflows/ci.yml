@@ -1,0 +1,53 @@
+name: Finance Compliance & AP Reconciliation CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  einvoice-gateway-dotnet:
+    name: Service 3A (.NET 8 Build & XMLDSig Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore einvoice-gateway/tests/EInvoiceGateway.Tests/EInvoiceGateway.Tests.csproj
+
+      - name: Build EInvoiceGateway (no warnings check)
+        run: dotnet build einvoice-gateway/src/EInvoiceGateway.csproj --no-restore --configuration Release
+
+      - name: Run EInvoiceGateway tests (TC-024..TC-031)
+        run: dotnet run --project einvoice-gateway/tests/EInvoiceGateway.Tests/EInvoiceGateway.Tests.csproj --configuration Release
+
+  ap-reconciliation-java:
+    name: Service 3B (Java 21 & JUnit 5 Suite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ap-reconciliation-engine
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+          cache-dependency-path: ap-reconciliation-engine/pom.xml
+
+      - name: Run Maven JUnit 5 tests (TC-032..TC-043)
+        run: mvn -B test

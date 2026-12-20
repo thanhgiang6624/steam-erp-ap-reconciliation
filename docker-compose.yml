@@ -1,0 +1,130 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ap-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ap_reconciliation_db}
+      POSTGRES_USER: ${POSTGRES_USER:-erp_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_pg_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ap_postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erp_admin} -d ${POSTGRES_DB:-ap_reconciliation_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ap_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ap-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ap_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ap_network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ap-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-erp_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change_me_mq_password}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - ap_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ap_network
+
+  einvoice-gateway:
+    build:
+      context: ./einvoice-gateway
+      dockerfile: Dockerfile
+    container_name: ap-einvoice-gateway
+    restart: unless-stopped
+    ports:
+      - "${EINVOICE_PORT:-5001}:5001"
+    environment:
+      ASPNETCORE_URLS: http://+:5001
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_api_key}
+      Redis__ConnectionString: redis:${REDIS_PORT:-6379}
+      REDIS_HOST: redis
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMQ__User: ${RABBITMQ_USER:-erp_mq}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:-change_me_mq_password}
+      EINVOICE_SELLER_TAX_CODE: ${EINVOICE_SELLER_TAX_CODE:-0109991111}
+      InvoiceTemplate: ${EINVOICE_TEMPLATE:-1C26TAA}
+      InvoiceStorage__BasePath: /invoices/out
+      EINVOICE_CERT_PATH: ${EINVOICE_CERT_PATH:-}
+      EINVOICE_CERT_PASSWORD: ${EINVOICE_CERT_PASSWORD:-}
+    volumes:
+      - ap_einvoice_out:/invoices/out
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ap_network
+
+  ap-reconciliation-engine:
+    build:
+      context: ./ap-reconciliation-engine
+      dockerfile: Dockerfile
+    container_name: ap-reconciliation-engine
+    restart: unless-stopped
+    ports:
+      - "${AP_ENGINE_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ap_reconciliation_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-erp_admin}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change_me_pg_password}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-erp_mq}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me_mq_password}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_api_key}
+      ODOO_BASE_URL: ${ODOO_BASE_URL:-http://host.docker.internal:8069}
+      OMNICHANNEL_HUB_URL: ${OMNICHANNEL_HUB_URL:-http://host.docker.internal:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ap_network
+
+volumes:
+  ap_postgres_data:
+  ap_redis_data:
+  ap_rabbitmq_data:
+  ap_einvoice_out:
+
+networks:
+  ap_network:
+    driver: bridge

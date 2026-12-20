@@ -74,6 +74,53 @@ public class EInvoiceController : ControllerBase
                 }));
         }
 
+        var numericErrors = new List<ApiErrorDetail>();
+        if (request.TotalAmount < 0m)
+        {
+            numericErrors.Add(new ApiErrorDetail
+            {
+                Field = "total_amount",
+                Detail = "total_amount must be >= 0."
+            });
+        }
+
+        for (var i = 0; i < request.Items.Count; i++)
+        {
+            var item = request.Items[i];
+            if (item.Quantity <= 0m)
+            {
+                numericErrors.Add(new ApiErrorDetail
+                {
+                    Field = $"items[{i}].quantity",
+                    Detail = "quantity must be > 0."
+                });
+            }
+            if (item.UnitPrice < 0m)
+            {
+                numericErrors.Add(new ApiErrorDetail
+                {
+                    Field = $"items[{i}].unit_price",
+                    Detail = "unit_price must be >= 0."
+                });
+            }
+            if (item.VatRate < 0m)
+            {
+                numericErrors.Add(new ApiErrorDetail
+                {
+                    Field = $"items[{i}].vat_rate",
+                    Detail = "vat_rate must be >= 0."
+                });
+            }
+        }
+
+        if (numericErrors.Count > 0)
+        {
+            return BadRequest(ApiEnvelope<object>.Fail(
+                "ERR_INVALID_INVOICE_PAYLOAD",
+                "Giá trị số lượng, đơn giá hoặc tổng tiền hóa đơn không hợp lệ.",
+                numericErrors));
+        }
+
         var cached = await _idempotencyService.GetCachedResultAsync<TuitionInvoiceIssuedResponse>(idempotencyKey);
         if (cached is not null)
         {

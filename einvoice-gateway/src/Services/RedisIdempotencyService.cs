@@ -24,7 +24,7 @@ public class RedisIdempotencyService : IDisposable
         _lazyConnection = new Lazy<ConnectionMultiplexer?>(CreateConnection);
     }
 
-    public async Task<T?> GetCachedResultAsync<T>(string idempotencyKey)
+    public virtual async Task<T?> GetCachedResultAsync<T>(string idempotencyKey)
     {
         var db = GetDatabase();
         if (db is null)
@@ -49,7 +49,7 @@ public class RedisIdempotencyService : IDisposable
         }
     }
 
-    public async Task StoreResultAsync<T>(string idempotencyKey, T result)
+    public virtual async Task StoreResultAsync<T>(string idempotencyKey, T result)
     {
         var db = GetDatabase();
         if (db is null)
@@ -68,7 +68,7 @@ public class RedisIdempotencyService : IDisposable
         }
     }
 
-    public async Task<long> GetNextInvoiceSequenceAsync()
+    public virtual async Task<long> GetNextInvoiceSequenceAsync()
     {
         var db = GetDatabase();
         if (db is null)

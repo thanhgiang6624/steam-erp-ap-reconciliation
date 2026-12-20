@@ -1,0 +1,19 @@
+Requirement_ID,Category,Requirement_Title,Service_Component,Implementation_Artifact,Test_Case_IDs,Verification_Status
+BR-FIN-01,Business,Circular 78 Tuition E-Invoice Issuance & XMLDSig Signing,einvoice-gateway,XmlSigningService.IssueAndSignTuitionInvoiceAsync,TC-024,VERIFIED_LOCAL_DOTNET8
+FR-FIN-01,Functional,Redis Idempotency Cache & 201/200 Replay Safety,einvoice-gateway,RedisIdempotencyService.cs; EInvoiceController.IssueTuitionInvoice,TC-025,VERIFIED_LOCAL_DOTNET8
+FR-FIN-02,Functional,Tuition Invoice Numeric Bounds Validation (BUG-007),einvoice-gateway,EInvoiceController.IssueTuitionInvoice,TC-026,VERIFIED_LOCAL_DOTNET8
+BR-FIN-02,Business,Supplier XMLDSig Verification & XSW Root Reference Guard (BUG-009),einvoice-gateway,XmlSigningService.VerifyAndParseSupplierInvoice; HasWholeDocumentReference,TC-028; TC-029; TC-030; TC-031,VERIFIED_LOCAL_DOTNET8
+FR-FIN-03,Functional,In-Memory RSA-2048 Sample XML Signing Endpoint,einvoice-gateway,CertificateProvider.cs; EInvoiceController.SignSampleSupplierXml,TC-028,VERIFIED_LOCAL_DOTNET8
+FR-FIN-04,Functional,RabbitMQ Finance Exchange & Dead-Letter Queue Topology,einvoice-gateway; ap-reconciliation-engine,RabbitMqPublisherService.cs; RabbitMqConfig.java,TC-039,DESIGN_VERIFIED_RUNTIME_DOCKER
+FR-FIN-05,Functional,Consumer invoice_uuid Deduplication,ap-reconciliation-engine,ReconciliationOrchestratorService.processSupplierInvoice,TC-038,DEFINED_JUNIT5
+BR-FIN-03,Business,BR-04 Vendor Tax Code & PO Product Existence Validation,ap-reconciliation-engine,ThreeWayMatchingService.reconcile,TC-037,DEFINED_JUNIT5
+BR-FIN-04,Business,BR-04 Quantity Matching Across DONE GRNs Only (BUG-011),ap-reconciliation-engine,ThreeWayMatchingService.reconcile,TC-032; TC-035; TC-036,DEFINED_JUNIT5
+BR-FIN-05,Business,BR-04 BigDecimal 0.5% Unit Price Tolerance Check,ap-reconciliation-engine,ThreeWayMatchingService.reconcile,TC-033; TC-034,DEFINED_JUNIT5
+FR-FIN-06,Functional,Odoo AP Callback (READY_TO_PAY / PAYMENT_LOCKED) & Hub Alert,ap-reconciliation-engine,ReconciliationOrchestratorService; OdooIntegrationClient; OmnichannelNotificationClient,TC-038,DEFINED_JUNIT5
+BR-FIN-06,Business,3-Layer Append-Only Immutability & SHA-256 Hash-Chaining,ap-reconciliation-engine,ImmutableAuditLogRepository.java; ImmutableAuditLog.java; data.sql,TC-040; TC-041; TC-042,DEFINED_JUNIT5_AND_SQL_TRIGGER
+FR-FIN-07,Functional,Canonical JSONB Hashing & Audit Chain Verification Endpoint,ap-reconciliation-engine,ImmutableAuditLogService.java; ReconciliationController.verifyAuditChain,TC-043; TC-044,DEFINED_JUNIT5_AND_REST
+NFR-FIN-01,Security,Fixed-Time X-Internal-Api-Key Middleware Authentication,einvoice-gateway,InternalApiKeyMiddleware.cs,TC-027,VERIFIED_LOCAL_DOTNET8
+NFR-FIN-02,Security,NuGet CVE Remediation for System.Security.Cryptography.Xml (BUG-010),einvoice-gateway,EInvoiceGateway.csproj (v8.0.5),TC-045,VERIFIED_LOCAL_DOTNET8
+NFR-FIN-03,Security,Environment-Based Secret Configuration & .env Isolation,project-3-ap-reconciliation,docker-compose.yml; .env.example; .gitignore,TC-027; TC-045,VERIFIED_CONFIG
+NFR-FIN-04,API Contract,Unified snake_case & Envelope Pattern Responses,einvoice-gateway; ap-reconciliation-engine,ApiEnvelope.cs; ApiEnvelope.java; GlobalExceptionHandler.java,TC-025; TC-026; TC-027,VERIFIED_LOCAL_DOTNET8
+NFR-FIN-05,Precision,Monetary Precision via decimal & BigDecimal,einvoice-gateway; ap-reconciliation-engine,TuitionInvoiceDtos.cs; ThreeWayMatchingService.java,TC-032; TC-033; TC-034,VERIFIED_CODE_AND_UNIT_TESTS

@@ -40,6 +40,9 @@ public class HubAlertDto {
     @JsonProperty("discrepancies")
     private List<DiscrepancyDetailDto> discrepancies = new ArrayList<>();
 
+    @JsonProperty("summary")
+    private String summary;
+
     @JsonProperty("message")
     private String message;
 
@@ -132,6 +135,14 @@ public class HubAlertDto {
 
     public void setDiscrepancies(List<DiscrepancyDetailDto> discrepancies) {
         this.discrepancies = discrepancies != null ? discrepancies : new ArrayList<>();
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 
     public String getMessage() {
