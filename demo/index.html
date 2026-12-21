@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 3 — Circular 78 E-Invoice & 3-Way AP Audit Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111c33;
+      --card: #172441;
+      --border: #283a61;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.15);
+      --mono: "Cascadia Code", "Fira Code", Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: linear-gradient(160deg, #0b1220 0%, #0f172a 55%, #111d38 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.92);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.2px; }
+    .brand p { margin: 3px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .status-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-weight: 600;
+    }
+    .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: var(--ok-bg); }
+    .pill.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); background: var(--err-bg); }
+    .pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: var(--warn-bg); }
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 24px 0;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+      transition: 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      border-color: var(--accent-dark);
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto 40px;
+      padding: 0 24px;
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0 12px 12px 12px;
+      padding: 20px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .box h3 { margin: 0 0 10px; font-size: 0.96rem; color: #f8fafc; }
+    .hint { margin: 0 0 12px; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%;
+      background: #0b1325;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+    textarea { font-family: var(--mono); font-size: 0.76rem; line-height: 1.4; min-height: 210px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button.btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 13px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+    button.btn:hover { filter: brightness(1.1); }
+    button.btn.sec { background: #1e293b; border-color: var(--border); color: var(--text); }
+    button.btn.ok { background: #15803d; }
+    button.btn.warn { background: #b45309; }
+    button.btn.err { background: #b91c1c; }
+    pre.out {
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      overflow-x: auto;
+      max-height: 310px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 8px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    .mono { font-family: var(--mono); font-size: 0.74rem; }
+    .alert {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      background: #0b1325;
+    }
+    .alert.ok { background: var(--ok-bg); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .alert.err { background: var(--err-bg); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .alert.warn { background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .scroll-x { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Project 3 — Circular 78 E-Invoice &amp; Immutable 3-Way AP Audit Engine</h1>
+      <p>Zero-Dependency Interactive Demo • Service 3A (.NET 8 Contract) + RabbitMQ/DLQ + Service 3B (BR-04 Decimal &amp; SHA-256 Chain)</p>
+    </div>
+    <div class="status-strip">
+      <span id="stat-chain" class="pill ok">Chain: GENESIS VALID</span>
+      <span id="stat-rec" class="pill">Reconciliations: 0</span>
+      <span id="stat-dlq" class="pill warn">DLQ: 0</span>
+      <button class="btn sec" onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="t1" onclick="showTab('t1')">1. Tuition E-Invoice TT78 &amp; Idempotency</button>
+    <button class="tab-btn" data-tab="t2" onclick="showTab('t2')">2. Supplier XMLDSig, XSW &amp; DLQ</button>
+    <button class="tab-btn" data-tab="t3" onclick="showTab('t3')">3. 3-Way AP Matching BR-04 (BVA)</button>
+    <button class="tab-btn" data-tab="t4" onclick="showTab('t4')">4. SHA-256 Hash-Chain &amp; Tamper Sim</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1 -->
+    <section id="t1" class="panel active">
+      <div class="grid-2">
+        <div class="box">
+          <h3>Issue Circular 78 Tuition E-Invoice (`POST /api/v1/einvoice/tuition/issue`)</h3>
+          <p class="hint">Test Redis-style idempotency (`201 Created` → `200 OK` replay), `BUG-007` numeric bounds (`400`), and constant-time `X-Internal-Api-Key` auth (`401`).</p>
+          <div class="row">
+            <div><label>X-Internal-Api-Key</label><input id="t1-key" value="demo_internal_secret_2026" /></div>
+            <div><label>X-Idempotency-Key</label><input id="t1-idem" value="INV-SO-2026-01042" /></div>
+          </div>
+          <div class="row">
+            <div><label>Order Name</label><input id="t1-order" value="SO-2026-01042" /></div>
+            <div><label>Student Name</label><input id="t1-student" value="Nguyễn Minh An" /></div>
+          </div>
+          <div class="row">
+            <div><label>Quantity</label><input id="t1-qty" type="number" value="1" /></div>
+            <div><label>Unit Price / Total Amount (VND)</label><input id="t1-amount" type="number" value="4500000" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn ok" onclick="issueTuition()">Issue Invoice (201 / Replay 200)</button>
+            <button class="btn warn" onclick="issueNegativeTest()">Negative Amount Test (400)</button>
+            <button class="btn err" onclick="issueWrongKeyTest()">Wrong API Key Test (401)</button>
+          </div>
+        </div>
+        <div class="box">
+          <h3>API Envelope Response &amp; Circular 78 XML Preview</h3>
+          <div id="t1-banner" class="alert">Ready — click "Issue Invoice" to sign and cache a TT78 tuition invoice.</div>
+          <pre id="t1-out" class="out">{}</pre>
+          <label>Signed Circular 78 XML (`&lt;HDon&gt;/&lt;DLHDon&gt;/&lt;DSCKS&gt;`)</label>
+          <pre id="t1-xml" class="out">&lt;!-- XML preview will appear here --&gt;</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="t2" class="panel">
+      <div class="grid-2">
+        <div class="box">
+          <h3>Supplier XMLDSig Verification, XSW Guard &amp; Upload</h3>
+          <p class="hint">Sign clean Circular 78 XML, then tamper `&lt;DGia&gt;`, inject a non-root XSW `&lt;Reference URI="#WrappedFakeNode"&gt;`, or strip `&lt;Signature&gt;`. Invalid uploads return `HTTP 422` and enter `ap.reconciliation.invoice.dlq`.</p>
+          <div class="actions" style="margin-top:0; margin-bottom:8px;">
+            <button class="btn ok" onclick="signValidXml()">1. Sign Valid XML</button>
+            <button class="btn warn" onclick="tamperPriceXml()">Tamper &lt;DGia&gt;</button>
+            <button class="btn err" onclick="xswAttackXml()">XSW Attack</button>
+            <button class="btn sec" onclick="stripSignatureXml()">Unsigned XML</button>
+          </div>
+          <textarea id="t2-xml" spellcheck="false"></textarea>
+          <div class="actions">
+            <button class="btn" onclick="uploadSupplierXml()">2. Upload XML → /supplier/upload-xml</button>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Verification Result &amp; RabbitMQ DLQ Inspector</h3>
+          <div id="t2-banner" class="alert">Step 1: Click "Sign Valid XML", then click "Upload XML".</div>
+          <pre id="t2-out" class="out">{}</pre>
+          <h3 style="margin-top:16px;">DLQ Queue: <span class="mono">ap.reconciliation.invoice.dlq</span></h3>
+          <div class="scroll-x">
+            <table>
+              <thead><tr><th>DLQ ID</th><th>Routing Key</th><th>Rejection Reason</th><th>Time</th></tr></thead>
+              <tbody id="dlq-tbody"><tr><td colspan="4" style="color:var(--muted)">No rejected messages in DLQ.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="t3" class="panel">
+      <div class="box" style="margin-bottom:16px;">
+        <h3>BR-04 3-Way AP Matching Simulator (`decimal.Decimal`, `ROUND_HALF_UP`, ±0.50% Tolerance)</h3>
+        <p class="hint">Seeded POs: <b>PO-2026-0031</b> (MST `0108889999`, `KIT-SPIKE-PRIME`, Ordered `10`, Price `11,500,000`, GRN `DONE=10`) &amp; <b>PO-2026-0032</b> (`DONE=8`, `ASSIGNED=2` — demonstrates `BUG-011` ignoring unconfirmed `ASSIGNED` GRNs).</p>
+        <div class="actions" style="margin-top:0; margin-bottom:12px;">
+          <button class="btn ok" onclick="runPreset('exact')">Exact 100% (PASS)</button>
+          <button class="btn ok" onclick="runPreset('plus050')">+0.50% Boundary (PASS)</button>
+          <button class="btn err" onclick="runPreset('plus051')">+0.51% Over Limit (FAIL)</button>
+          <button class="btn warn" onclick="runPreset('partial')">Partial GRN 8 vs 10 (FAIL)</button>
+          <button class="btn err" onclick="runPreset('tax')">Wrong Tax Code (FAIL)</button>
+        </div>
+        <div class="row">
+          <div>
+            <label>Purchase Order</label>
+            <select id="t3-po">
+              <option value="PO-2026-0031">PO-2026-0031 (GRN DONE=10)</option>
+              <option value="PO-2026-0032">PO-2026-0032 (GRN DONE=8, ASSIGNED=2)</option>
+            </select>
+          </div>
+          <div><label>Seller Tax Code (MST)</label><input id="t3-tax" value="0108889999" /></div>
+        </div>
+        <div class="row">
+          <div><label>Product Code (SKU)</label><input id="t3-sku" value="KIT-SPIKE-PRIME" /></div>
+          <div><label>Invoice Quantity</label><input id="t3-qty" type="number" value="10" /></div>
+        </div>
+        <div class="row">
+          <div><label>Invoice Unit Price (VND)</label><input id="t3-price" type="number" value="11500000" /></div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn" style="width:100%;" onclick="runCustomReconcile()">Run BR-04 3-Way Match</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="box">
+          <h3>Latest Matching Result</h3>
+          <div id="t3-banner" class="alert">Choose a preset or enter custom values to execute BR-04 matching.</div>
+          <pre id="t3-out" class="out">{}</pre>
+        </div>
+        <div class="box">
+          <h3>Reconciliation History</h3>
+          <div class="scroll-x">
+            <table>
+              <thead><tr><th>Code</th><th>PO</th><th>GRN (DONE)</th><th>Status</th><th>Auth</th><th>Reasons</th></tr></thead>
+              <tbody id="rec-tbody"><tr><td colspan="6" style="color:var(--muted)">No reconciliations yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="t4" class="panel">
+      <div class="box">
+        <h3>Immutable SHA-256 Hash-Chain Audit Trail (`GET /api/v1/ap/audit-logs/verify-chain`)</h3>
+        <p class="hint">Every reconciliation decision appends an audit record linked via `previous_hash → current_hash` starting from `GENESIS_0000...`. Simulate an unauthorized SQL `UPDATE` bypass to watch instant cryptographic tamper detection.</p>
+        <div class="actions" style="margin-top:0; margin-bottom:12px;">
+          <button class="btn ok" onclick="verifyChain()">Verify Chain</button>
+          <button class="btn err" onclick="simulateTamper()">Simulate DB Tamper (Row #1)</button>
+          <button class="btn sec" onclick="resetDemo()">Reset Demo</button>
+        </div>
+        <div id="t4-banner" class="alert ok">GENESIS state valid — run a reconciliation in Tab 2 or Tab 3 to create chained audit blocks.</div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>ID</th><th>Audit Code</th><th>Ref</th><th>Action</th><th>Previous Hash</th><th>Current Hash</th><th>Snapshot After</th></tr></thead>
+            <tbody id="audit-tbody"><tr><td colspan="7" style="color:var(--muted)">Audit chain is empty (GENESIS ready).</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let sampleUnsignedXml = "";
+
+    function showTab(id) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+    }
+
+    function setBanner(elId, cls, text) {
+      const el = document.getElementById(elId);
+      el.className = "alert " + cls;
+      el.textContent = text;
+    }
+
+    function shortHash(h) {
+      if (!h) return "";
+      return h.length > 26 ? h.slice(0, 18) + "…" + h.slice(-6) : h;
+    }
+
+    async function refreshState() {
+      const res = await fetch("/api/demo/state");
+      const env = await res.json();
+      const s = env.data;
+      if (!sampleUnsignedXml && s.sample_unsigned_xml) {
+        sampleUnsignedXml = s.sample_unsigned_xml;
+        const ta = document.getElementById("t2-xml");
+        if (!ta.value.trim()) ta.value = sampleUnsignedXml;
+      }
+
+      document.getElementById("stat-rec").textContent = `Reconciliations: ${s.reconciliations.length}`;
+      const dlqEl = document.getElementById("stat-dlq");
+      dlqEl.textContent = `DLQ: ${s.dlq_messages.length}`;
+      dlqEl.className = s.dlq_messages.length ? "pill err" : "pill ok";
+
+      const ch = s.chain_verification;
+      const chPill = document.getElementById("stat-chain");
+      chPill.textContent = ch.valid ? `Chain: VALID (${ch.total_records})` : `Chain: BROKEN @ #${ch.broken_at_id}`;
+      chPill.className = ch.valid ? "pill ok" : "pill err";
+
+      // DLQ Table
+      const dlqBody = document.getElementById("dlq-tbody");
+      dlqBody.innerHTML = s.dlq_messages.length
+        ? s.dlq_messages.map(m => `<tr><td class="mono">${m.dlq_id}</td><td class="mono">${m.routing_key}</td><td>${m.reason}</td><td class="mono">${m.rejected_at}</td></tr>`).join("")
+        : `<tr><td colspan="4" style="color:var(--muted)">No rejected messages in DLQ.</td></tr>`;
+
+      // Reconciliation Table
+      const recBody = document.getElementById("rec-tbody");
+      recBody.innerHTML = s.reconciliations.length
+        ? s.reconciliations.map(r => {
+            const cls = r.match_status === "MATCHED" ? "ok" : "err";
+            const reasons = (r.discrepancy_details || []).map(d => d.reason).join(", ") || "—";
+            return `<tr><td class="mono">${r.reconciliation_code}</td><td class="mono">${r.po_number}</td><td class="mono">${r.grn_number || "—"}</td><td><span class="pill ${cls}">${r.match_status}</span></td><td class="mono">${r.payment_authorization}</td><td>${reasons}</td></tr>`;
+          }).join("")
+        : `<tr><td colspan="6" style="color:var(--muted)">No reconciliations yet.</td></tr>`;
+
+      // Audit Table
+      const audBody = document.getElementById("audit-tbody");
+      audBody.innerHTML = s.audit_logs.length
+        ? s.audit_logs.map(a => {
+            const broken = !ch.valid && ch.broken_at_id === a.id;
+            return `<tr style="${broken ? 'background:rgba(239,68,68,0.18);' : ''}">
+              <td class="mono">#${a.id}</td>
+              <td class="mono">${a.audit_code}</td>
+              <td class="mono">${a.reference_number}</td>
+              <td>${a.action}</td>
+              <td class="mono" title="${a.previous_hash}">${shortHash(a.previous_hash)}</td>
+              <td class="mono" title="${a.current_hash}">${shortHash(a.current_hash)}</td>
+              <td class="mono">${JSON.stringify(a.snapshot_after)}</td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="7" style="color:var(--muted)">Audit chain is empty (GENESIS ready).</td></tr>`;
+    }
+
+    async function postTuition(apiKey, idemKey, qty, amount) {
+      const res = await fetch("/api/v1/einvoice/tuition/issue", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-Api-Key": apiKey,
+          "X-Idempotency-Key": idemKey
+        },
+        body: JSON.stringify({
+          order_name: document.getElementById("t1-order").value,
+          currency: "VND",
+          buyer: { buyer_name: "Phụ huynh Demo", student_name: document.getElementById("t1-student").value },
+          items: [{ line_no: 1, item_code: "COURSE-ROBOTICS-L1", item_name: "Robotics Spike Prime L1", unit: "Khóa", quantity: Number(qty), unit_price: Number(amount), vat_rate: 0, line_total: Number(amount) }],
+          total_amount: Number(amount)
+        })
+      });
+      const body = await res.json();
+      const cls = res.status === 201 ? "ok" : (res.status === 200 ? "warn" : "err");
+      const label = res.status === 201 ? "HTTP 201 Created — New Circular 78 invoice signed & cached!" :
+                    res.status === 200 ? "HTTP 200 OK — Idempotent cache replay (no duplicate invoice issued)!" :
+                    `HTTP ${res.status} — ${body.code}`;
+      setBanner("t1-banner", cls, label);
+      const clone = JSON.parse(JSON.stringify(body));
+      if (clone.data && clone.data.xml_preview) {
+        document.getElementById("t1-xml").textContent = clone.data.xml_preview;
+        clone.data.xml_preview = "(displayed below)";
+      }
+      document.getElementById("t1-out").textContent = JSON.stringify(clone, null, 2);
+      await refreshState();
+    }
+
+    function issueTuition() {
+      postTuition(
+        document.getElementById("t1-key").value,
+        document.getElementById("t1-idem").value,
+        document.getElementById("t1-qty").value,
+        document.getElementById("t1-amount").value
+      );
+    }
+    function issueNegativeTest() {
+      postTuition(document.getElementById("t1-key").value, "INV-BAD-" + Date.now(), 0, -100);
+    }
+    function issueWrongKeyTest() {
+      postTuition("wrong_secret_key", "INV-AUTH-" + Date.now(), 1, 4500000);
+    }
+
+    async function signValidXml() {
+      const baseXml = sampleUnsignedXml || document.getElementById("t2-xml").value;
+      const res = await fetch("/api/v1/einvoice/supplier/sign-sample", {
+        method: "POST",
+        headers: { "Content-Type": "application/xml", "X-Internal-Api-Key": "demo_internal_secret_2026" },
+        body: baseXml
+      });
+      const text = await res.text();
+      if (res.ok) {
+        document.getElementById("t2-xml").value = text;
+        setBanner("t2-banner", "ok", "Signed clean Circular 78 XML with <Signature> (URI=\"#DLHDon\"). Click '2. Upload XML'.");
+      } else {
+        setBanner("t2-banner", "err", `HTTP ${res.status} signing failed.`);
+        document.getElementById("t2-out").textContent = text;
+      }
+    }
+
+    function tamperPriceXml() {
+      const ta = document.getElementById("t2-xml");
+      ta.value = ta.value.replace(/<DGia>.*?<\/DGia>/, "<DGia>12500000</DGia>");
+      setBanner("t2-banner", "warn", "Tampered <DGia> to 12,500,000 VND! Now click '2. Upload XML' to observe HTTP 422 + DLQ.");
+    }
+
+    function xswAttackXml() {
+      const ta = document.getElementById("t2-xml");
+      if (!ta.value.includes("Reference URI=")) {
+        setBanner("t2-banner", "warn", "Click '1. Sign Valid XML' first so there is a <Reference URI> to hijack.");
+        return;
+      }
+      ta.value = ta.value.replace(/URI="[^"]*"/, 'URI="#WrappedFakeNode"');
+      setBanner("t2-banner", "err", "Injected XSW attack URI=\"#WrappedFakeNode\"! Click '2. Upload XML' to test BUG-009 guard.");
+    }
+
+    function stripSignatureXml() {
+      const ta = document.getElementById("t2-xml");
+      ta.value = sampleUnsignedXml;
+      setBanner("t2-banner", "warn", "Restored unsigned Circular 78 XML (no <Signature>). Click '2. Upload XML' to verify rejection.");
+    }
+
+    async function uploadSupplierXml() {
+      const xml = document.getElementById("t2-xml").value;
+      const res = await fetch("/api/v1/einvoice/supplier/upload-xml", {
+        method: "POST",
+        headers: { "Content-Type": "application/xml", "X-Internal-Api-Key": "demo_internal_secret_2026" },
+        body: xml
+      });
+      const body = await res.json();
+      if (res.status === 202) {
+        const rec = body.data.reconciliation || {};
+        setBanner("t2-banner", "ok", `HTTP 202 Accepted — Verified & published! Auto-reconciled: ${rec.match_status || rec.message}`);
+      } else {
+        setBanner("t2-banner", "err", `HTTP ${res.status} Rejected — ${body.code} (logged to DLQ!)`);
+      }
+      document.getElementById("t2-out").textContent = JSON.stringify(body, null, 2);
+      await refreshState();
+    }
+
+    function runPreset(name) {
+      const po = document.getElementById("t3-po");
+      const tax = document.getElementById("t3-tax");
+      const sku = document.getElementById("t3-sku");
+      const qty = document.getElementById("t3-qty");
+      const price = document.getElementById("t3-price");
+      sku.value = "KIT-SPIKE-PRIME";
+      tax.value = "0108889999";
+      if (name === "exact") { po.value = "PO-2026-0031"; qty.value = 10; price.value = 11500000; }
+      if (name === "plus050") { po.value = "PO-2026-0031"; qty.value = 10; price.value = 11557500; }
+      if (name === "plus051") { po.value = "PO-2026-0031"; qty.value = 10; price.value = 11558650; }
+      if (name === "partial") { po.value = "PO-2026-0032"; qty.value = 10; price.value = 11500000; }
+      if (name === "tax") { po.value = "PO-2026-0031"; qty.value = 10; price.value = 11500000; tax.value = "0109999999"; }
+      runCustomReconcile();
+    }
+
+    async function runCustomReconcile() {
+      const res = await fetch("/api/demo/ap/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          po_number: document.getElementById("t3-po").value,
+          vendor_tax_code: document.getElementById("t3-tax").value,
+          product_code: document.getElementById("t3-sku").value,
+          quantity: document.getElementById("t3-qty").value,
+          unit_price: document.getElementById("t3-price").value
+        })
+      });
+      const body = await res.json();
+      const d = body.data;
+      setBanner("t3-banner", d.match_status === "MATCHED" ? "ok" : "err", `${d.match_status} → ${d.payment_authorization} (GRN DONE: ${d.grn_number || "none"})`);
+      document.getElementById("t3-out").textContent = JSON.stringify(body, null, 2);
+      await refreshState();
+    }
+
+    async function verifyChain() {
+      const res = await fetch("/api/v1/ap/audit-logs/verify-chain");
+      const body = await res.json();
+      const ok = body.data.valid;
+      setBanner("t4-banner", ok ? "ok" : "err", `${body.code}: ${body.data.message}`);
+      await refreshState();
+    }
+
+    async function simulateTamper() {
+      const res = await fetch("/api/demo/simulate-tamper", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setBanner("t4-banner", "warn", body.message);
+      } else {
+        const v = body.data.verification;
+        setBanner("t4-banner", "err", `TAMPER DETECTED at audit id=#${v.broken_at_id}! ${v.message}`);
+      }
+      await refreshState();
+    }
+
+    async function resetDemo() {
+      await fetch("/api/demo/reset", { method: "POST" });
+      document.getElementById("t2-xml").value = sampleUnsignedXml;
+      setBanner("t1-banner", "", "Demo reset cleanly.");
+      setBanner("t2-banner", "", "Demo reset cleanly.");
+      setBanner("t3-banner", "", "Demo reset cleanly.");
+      setBanner("t4-banner", "ok", "GENESIS state valid — audit chain reset.");
+      await refreshState();
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>

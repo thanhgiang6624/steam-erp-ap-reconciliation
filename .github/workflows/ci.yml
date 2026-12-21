@@ -51,3 +51,18 @@ jobs:
 
       - name: Run Maven JUnit 5 tests (TC-032..TC-043)
         run: mvn -B test
+
+  standalone-demo-tests:
+    name: Standalone Interactive Demo (Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run standalone demo unittest suite
+        run: python -m unittest discover -s demo -v
