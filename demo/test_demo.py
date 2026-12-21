@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -288,6 +289,111 @@ class StandaloneDemoTests(unittest.TestCase):
         _, _, v3 = self._request("GET", "/api/v1/ap/audit-logs/verify-chain")
         self.assertTrue(v3["data"]["valid"])
         self.assertEqual(v3["data"]["total_records"], 0)
+
+    def test_atomic_json_persistence_across_restart(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_file = Path(tmpdir) / "nested" / "state.json"
+
+            # Helper for issuing requests to an arbitrary base_url
+            def call(base_url: str, method: str, path: str, body: bytes | None = None, headers: dict[str, str] | None = None):
+                req = urllib.request.Request(
+                    url=f"{base_url}{path}",
+                    data=body,
+                    headers=headers or {},
+                    method=method,
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        raw = resp.read().decode("utf-8")
+                        return resp.status, json.loads(raw)
+                except urllib.error.HTTPError as err:
+                    try:
+                        raw = err.read().decode("utf-8")
+                        return err.code, json.loads(raw)
+                    finally:
+                        err.close()
+
+            # Server #1: issue tuition invoice + run BR-04 reconciliation
+            srv1, _ = create_server(host="127.0.0.1", port=0, persist=True, data_file=state_file)
+            base1 = f"http://127.0.0.1:{srv1.server_address[1]}"
+            t1 = threading.Thread(target=srv1.serve_forever, daemon=True)
+            t1.start()
+            try:
+                s_h1, h1 = call(base1, "GET", "/health")
+                self.assertEqual(s_h1, 200)
+                self.assertTrue(h1["data"]["persistence"]["enabled"])
+                self.assertEqual(Path(h1["data"]["persistence"]["file"]), state_file)
+
+                issue_body = json.dumps(
+                    {
+                        "order_name": "SO-PERSIST-001",
+                        "currency": "VND",
+                        "buyer": {"buyer_name": "Phụ huynh A", "student_name": "Học viên B"},
+                        "items": [
+                            {
+                                "line_no": 1,
+                                "item_code": "COURSE-ROBOTICS-L1",
+                                "item_name": "Robotics L1",
+                                "unit": "Khóa",
+                                "quantity": 1,
+                                "unit_price": 4500000,
+                                "vat_rate": 0,
+                                "line_total": 4500000,
+                            }
+                        ],
+                        "total_amount": 4500000,
+                    }
+                ).encode("utf-8")
+                issue_hdr = {
+                    "Content-Type": "application/json",
+                    "X-Internal-Api-Key": DEFAULT_INTERNAL_SECRET,
+                    "X-Idempotency-Key": "INV-PERSIST-001",
+                }
+                s_inv, inv1 = call(base1, "POST", "/api/v1/einvoice/tuition/issue", body=issue_body, headers=issue_hdr)
+                self.assertEqual(s_inv, 201)
+                inv_num = inv1["data"]["invoice_number"]
+                lookup_code = inv1["data"]["lookup_code"]
+
+                rec_body = json.dumps({"po_number": "PO-2026-0031", "quantity": 10, "unit_price": 11557500}).encode("utf-8")
+                s_rec, rec1 = call(base1, "POST", "/api/demo/ap/reconcile", body=rec_body, headers={"Content-Type": "application/json"})
+                self.assertEqual(s_rec, 200)
+                self.assertEqual(rec1["data"]["match_status"], "MATCHED")
+                rec_code = rec1["data"]["reconciliation_code"]
+                self.assertTrue(state_file.exists())
+            finally:
+                srv1.shutdown()
+                srv1.server_close()
+
+            # Server #2: load from the same state.json and verify state + SHA-256 chain
+            srv2, _ = create_server(host="127.0.0.1", port=0, persist=True, data_file=state_file)
+            base2 = f"http://127.0.0.1:{srv2.server_address[1]}"
+            t2 = threading.Thread(target=srv2.serve_forever, daemon=True)
+            t2.start()
+            try:
+                s_st, st = call(base2, "GET", "/api/demo/state")
+                self.assertEqual(s_st, 200)
+                self.assertTrue(st["data"]["persistence"]["enabled"])
+                self.assertIsNotNone(st["data"]["persistence"]["last_saved_at"])
+                self.assertEqual(len(st["data"]["tuition_invoices"]), 1)
+                self.assertEqual(st["data"]["tuition_invoices"][0]["invoice_number"], inv_num)
+                self.assertEqual(st["data"]["tuition_invoices"][0]["lookup_code"], lookup_code)
+                self.assertEqual(len(st["data"]["reconciliations"]), 1)
+                self.assertEqual(st["data"]["reconciliations"][0]["reconciliation_code"], rec_code)
+
+                # Verify idempotency cache survived restart
+                s_rep, rep = call(base2, "POST", "/api/v1/einvoice/tuition/issue", body=issue_body, headers=issue_hdr)
+                self.assertEqual(s_rep, 200)
+                self.assertEqual(rep["data"]["invoice_number"], inv_num)
+
+                # Verify SHA-256 hash chain survived restart cleanly
+                s_ver, ver = call(base2, "GET", "/api/v1/ap/audit-logs/verify-chain")
+                self.assertEqual(s_ver, 200)
+                self.assertEqual(ver["code"], "AUDIT_CHAIN_VALID")
+                self.assertTrue(ver["data"]["valid"])
+                self.assertEqual(ver["data"]["total_records"], 1)
+            finally:
+                srv2.shutdown()
+                srv2.server_close()
 
 
 if __name__ == "__main__":

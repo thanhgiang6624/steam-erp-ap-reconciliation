@@ -699,24 +699,173 @@ def run_br04_three_way_match(invoice_payload: Dict[str, Any], po_summary: Dict[s
     }
 
 
+def _persist_json_default(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return {"__decimal__": str(obj)}
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def _persist_json_object_hook(obj: Dict[str, Any]) -> Any:
+    if len(obj) == 1 and "__decimal__" in obj and isinstance(obj["__decimal__"], str):
+        return Decimal(obj["__decimal__"])
+    return obj
+
+
+def _response_json_default(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return to_json_number(obj)
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
 class DemoState:
-    def __init__(self) -> None:
+    def __init__(self, persist: bool = False, data_file: Optional[Path | str] = None) -> None:
         self.lock = threading.Lock()
         self.internal_secret = os.environ.get("INTERNAL_SERVICE_SECRET", DEFAULT_INTERNAL_SECRET)
-        self.reset()
+        self.persist_enabled = bool(persist)
+        if data_file is not None:
+            self.data_file: Optional[Path] = Path(data_file)
+        elif self.persist_enabled:
+            self.data_file = DEMO_DIR / "data" / "state.json"
+        else:
+            self.data_file = None
+        self.last_saved_at: Optional[str] = None
+        with self.lock:
+            self._init_seeded_locked()
+            if self.persist_enabled and self.data_file is not None and self.data_file.exists():
+                self._load_locked()
+
+    def _init_seeded_locked(self) -> None:
+        self.invoice_seq = 127
+        self.idempotency_cache: Dict[str, Dict[str, Any]] = {}
+        self.tuition_invoices: List[Dict[str, Any]] = []
+        self.seeded_pos: Dict[str, Dict[str, Any]] = build_seeded_pos()
+        self.processed_invoice_uuids: set[str] = set()
+        self.published_events: List[Dict[str, Any]] = []
+        self.dlq_messages: List[Dict[str, Any]] = []
+        self.reconciliations: List[Dict[str, Any]] = []
+        self.audit_logs: List[Dict[str, Any]] = []
+        self.audit_seq = 0
+        self.last_saved_at = None
+
+    def _persist_locked(self) -> None:
+        if not self.persist_enabled or self.data_file is None:
+            return
+        saved_at = utc_now_iso()
+        payload = {
+            "schema_version": 1,
+            "saved_at": saved_at,
+            "invoice_seq": self.invoice_seq,
+            "audit_seq": self.audit_seq,
+            "idempotency_cache": self.idempotency_cache,
+            "tuition_invoices": self.tuition_invoices,
+            "seeded_pos": self.seeded_pos,
+            "processed_invoice_uuids": sorted(self.processed_invoice_uuids),
+            "published_events": self.published_events,
+            "dlq_messages": self.dlq_messages,
+            "reconciliations": self.reconciliations,
+            "audit_logs": self.audit_logs,
+        }
+        self.data_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = self.data_file.with_name(f"{self.data_file.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        try:
+            serialized = json.dumps(payload, ensure_ascii=False, indent=2, default=_persist_json_default)
+            with open(tmp_path, "w", encoding="utf-8") as fh:
+                fh.write(serialized)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, self.data_file)
+            self.last_saved_at = saved_at
+        except Exception:
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except OSError:
+                pass
+            raise
+
+    def _load_locked(self) -> None:
+        if self.data_file is None:
+            return
+        required_audit_keys = {
+            "id",
+            "audit_code",
+            "entity_type",
+            "reference_number",
+            "action",
+            "snapshot_before",
+            "snapshot_after",
+            "previous_hash",
+            "current_hash",
+            "created_at",
+            "_created_at_ms",
+        }
+        try:
+            raw_text = self.data_file.read_text(encoding="utf-8")
+            data = json.loads(raw_text, object_hook=_persist_json_object_hook)
+            if not isinstance(data, dict):
+                raise ValueError("Root JSON must be an object.")
+
+            invoice_seq = int(data["invoice_seq"])
+            audit_seq = int(data["audit_seq"])
+            idempotency_cache = data["idempotency_cache"]
+            tuition_invoices = data["tuition_invoices"]
+            seeded_pos = data.get("seeded_pos") or build_seeded_pos()
+            processed_uuids = data["processed_invoice_uuids"]
+            published_events = data["published_events"]
+            dlq_messages = data["dlq_messages"]
+            reconciliations = data["reconciliations"]
+            audit_logs = data["audit_logs"]
+            saved_at = data.get("saved_at")
+
+            if not (
+                isinstance(idempotency_cache, dict)
+                and isinstance(tuition_invoices, list)
+                and isinstance(seeded_pos, dict)
+                and isinstance(processed_uuids, list)
+                and isinstance(published_events, list)
+                and isinstance(dlq_messages, list)
+                and isinstance(reconciliations, list)
+                and isinstance(audit_logs, list)
+            ):
+                raise ValueError("Persisted state contains invalid field types.")
+
+            for entry in audit_logs:
+                if not isinstance(entry, dict) or not required_audit_keys.issubset(entry.keys()):
+                    raise ValueError("Persisted audit log entry is missing required fields.")
+                if not isinstance(entry["_created_at_ms"], int):
+                    entry["_created_at_ms"] = int(entry["_created_at_ms"])
+
+            self.invoice_seq = invoice_seq
+            self.audit_seq = audit_seq
+            self.idempotency_cache = idempotency_cache
+            self.tuition_invoices = tuition_invoices
+            self.seeded_pos = seeded_pos
+            self.processed_invoice_uuids = {str(x) for x in processed_uuids}
+            self.published_events = published_events
+            self.dlq_messages = dlq_messages
+            self.reconciliations = reconciliations
+            self.audit_logs = audit_logs
+            self.last_saved_at = str(saved_at) if saved_at else None
+        except (OSError, json.JSONDecodeError, ValueError, TypeError, KeyError) as ex:
+            print(f"[Project 3 Demo] Warning: failed to load persisted state ({ex}); starting from clean seeded state.")
+            self._init_seeded_locked()
+
+    def persist(self) -> None:
+        with self.lock:
+            self._persist_locked()
+
+    def persistence_info(self) -> Dict[str, Any]:
+        with self.lock:
+            return {
+                "enabled": self.persist_enabled,
+                "file": str(self.data_file) if self.data_file is not None else None,
+                "last_saved_at": self.last_saved_at,
+            }
 
     def reset(self) -> None:
         with self.lock:
-            self.invoice_seq = 127
-            self.idempotency_cache: Dict[str, Dict[str, Any]] = {}
-            self.tuition_invoices: List[Dict[str, Any]] = []
-            self.seeded_pos: Dict[str, Dict[str, Any]] = build_seeded_pos()
-            self.processed_invoice_uuids: set[str] = set()
-            self.published_events: List[Dict[str, Any]] = []
-            self.dlq_messages: List[Dict[str, Any]] = []
-            self.reconciliations: List[Dict[str, Any]] = []
-            self.audit_logs: List[Dict[str, Any]] = []
-            self.audit_seq = 0
+            self._init_seeded_locked()
+            self._persist_locked()
 
     def next_tuition_seq(self) -> int:
         with self.lock:
@@ -832,6 +981,7 @@ class DemoState:
                 "rejected_at": utc_now_iso(),
             }
             self.dlq_messages.insert(0, msg)
+            self._persist_locked()
             return msg
 
     def execute_reconciliation(self, invoice_payload: Dict[str, Any], dedup_uuid: bool = True) -> Dict[str, Any]:
@@ -908,6 +1058,7 @@ class DemoState:
         with self.lock:
             self.processed_invoice_uuids.add(invoice_uuid)
             self.reconciliations.insert(0, rec_record)
+            self._persist_locked()
         return rec_record
 
     def snapshot(self) -> Dict[str, Any]:
@@ -922,6 +1073,11 @@ class DemoState:
                 "reconciliations": copy.deepcopy(self.reconciliations),
                 "audit_logs": [{k: v for k, v in row.items() if not k.startswith("_")} for row in self.audit_logs],
                 "chain_verification": chain,
+                "persistence": {
+                    "enabled": self.persist_enabled,
+                    "file": str(self.data_file) if self.data_file is not None else None,
+                    "last_saved_at": self.last_saved_at,
+                },
                 "sample_unsigned_xml": DEFAULT_SAMPLE_UNSIGNED_XML,
             }
 
@@ -951,7 +1107,7 @@ def make_handler(state: DemoState):
             return  # keep test output clean
 
         def _send_json(self, status: int, payload: Dict[str, Any]) -> None:
-            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            raw = json.dumps(payload, ensure_ascii=False, default=_response_json_default).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
@@ -1009,7 +1165,12 @@ def make_handler(state: DemoState):
                     api_ok(
                         "HEALTH_OK",
                         "Project 3 standalone demo (Service 3A + 3B) is healthy.",
-                        {"service": "project-3-standalone-demo", "status": "UP", "mode": "in-memory-stdlib"},
+                        {
+                            "service": "project-3-standalone-demo",
+                            "status": "UP",
+                            "mode": "in-memory-stdlib",
+                            "persistence": state.persistence_info(),
+                        },
                     ),
                 )
                 return
@@ -1143,6 +1304,7 @@ def make_handler(state: DemoState):
                 with state.lock:
                     state.idempotency_cache[idem_key] = issued
                     state.tuition_invoices.insert(0, issued)
+                    state._persist_locked()
                 self._send_json(201, api_ok("EINVOICE_ISSUED", "Phát hành và ký số hóa đơn điện tử thành công.", issued))
                 return
 
@@ -1205,6 +1367,8 @@ def make_handler(state: DemoState):
                     state.published_events.insert(0, event)
 
                 reconciliation = state.execute_reconciliation(payload, dedup_uuid=True)
+                if reconciliation.get("deduplicated"):
+                    state.persist()
                 response_data = copy.deepcopy(event)
                 response_data["reconciliation"] = reconciliation
                 self._send_json(
@@ -1257,6 +1421,7 @@ def make_handler(state: DemoState):
                     target["snapshot_after"]["payment_authorization"] = "READY_TO_PAY_TAMPERED"
                     target["snapshot_after"]["tampered_note"] = "Simulated unauthorized SQL UPDATE"
                     tampered_id = target["id"]
+                    state._persist_locked()
                 verification = state.verify_chain()
                 self._send_json(
                     200,
@@ -1278,17 +1443,29 @@ def make_handler(state: DemoState):
     return DemoRequestHandler
 
 
-def create_server(host: str = "127.0.0.1", port: int = 0) -> Tuple[ThreadingHTTPServer, DemoState]:
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 0,
+    persist: bool = False,
+    data_file: Optional[Path | str] = None,
+) -> Tuple[ThreadingHTTPServer, DemoState]:
     """Create a configured HTTP server and isolated DemoState (ideal for unittest)."""
-    state = DemoState()
+    state = DemoState(persist=persist, data_file=data_file)
     server = ThreadingHTTPServer((host, port), make_handler(state))
     return server, state
 
 
 def main() -> None:
-    server, state = create_server(host="0.0.0.0", port=PORT)
+    data_file = Path(
+        os.environ.get(
+            "FINANCE_DEMO_DATA_FILE",
+            str(Path(__file__).resolve().parent / "data" / "state.json"),
+        )
+    )
+    server, state = create_server(host="0.0.0.0", port=PORT, persist=True, data_file=data_file)
     print(f"[Project 3 Demo] Running at http://localhost:{PORT}")
     print(f"[Project 3 Demo] X-Internal-Api-Key: {state.internal_secret}")
+    print(f"[Project 3 Demo] Persistence: enabled ({data_file})")
     print("[Project 3 Demo] Press Ctrl+C to stop.")
     try:
         server.serve_forever()
