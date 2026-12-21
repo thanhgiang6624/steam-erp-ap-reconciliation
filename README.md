@@ -96,12 +96,12 @@ All 3 suites run automatically in [ci.yml](./.github/workflows/ci.yml):
 
 | # | Document | Role Perspective | Purpose |
 | :-: | :--- | :--- | :--- |
-| 1 | [01_BRD_AND_PROCESS_FLOW.md](./docs/01_BRD_AND_PROCESS_FLOW.md) | `[BA hay viết]` | Compliance drivers (TT78, Decree 123, XMLDSig, `BR-04`, SHA-256), KPIs, Scope, RACI, E2E Mermaid flow, NFRs |
-| 2 | [02_USER_STORIES_AND_AC.md](./docs/02_USER_STORIES_AND_AC.md) | `[BA hay viết]` | 8 INVEST User Stories, Gherkin AC (`Given/When/Then`), and complete `BR-04` Boundary Value Analysis (BVA) table |
-| 3 | [03_API_DATA_AND_ERROR_SPEC.md](./docs/03_API_DATA_AND_ERROR_SPEC.md) | `[DEV cần BA viết]` | TT78 XML schema, PostgreSQL schema & trigger, canonical SHA-256 rules, `3A`/`3B` REST APIs, RabbitMQ DLQ, Error Catalog, `curl`/PowerShell commands |
-| 4 | [04_RTM.csv](./docs/04_RTM.csv) | `[BA ↔ TEST]` | Clean Requirements Traceability Matrix mapping `FR/BR/NFR` → Code → `TC-*` IDs |
-| 5 | [05_TEST_CASES.csv](./docs/05_TEST_CASES.csv) | `[TEST cần BA viết]` | RFC 4180 Test Case catalog (`TC-024`–`TC-050`) with concrete Test Data across `.NET 8`, `Java 21`, Docker, and Demo suites |
-| 6 | [06_UAT_AND_DEFECT_LOG.md](./docs/06_UAT_AND_DEFECT_LOG.md) | `[BA ↔ DEV ↔ TEST]` | Defect log (`BUG-007`–`BUG-011` incl. `8.0.5` CVE fix), interactive demo script, UAT sign-off, and 5 STAR interview bullets |
+| 1 | [BRD.md](./docs/BRD.md) | `[BA hay viết]` | Compliance drivers (TT78, Decree 123, XMLDSig, `BR-04`, SHA-256), KPIs, Scope, RACI, E2E Mermaid flow, NFRs |
+| 2 | [SRS.md](./docs/SRS.md) | `[BA hay viết]` | 8 INVEST User Stories, Gherkin AC (`Given/When/Then`), and complete `BR-04` Boundary Value Analysis (BVA) table |
+| 3 | [API_SPEC.md](./docs/API_SPEC.md) | `[DEV cần BA viết]` | TT78 XML schema, PostgreSQL schema & trigger, canonical SHA-256 rules, `3A`/`3B` REST APIs, RabbitMQ DLQ, Error Catalog, `curl`/PowerShell commands |
+| 4 | [RTM.csv](./docs/RTM.csv) | `[BA ↔ TEST]` | Clean Requirements Traceability Matrix mapping `FR/BR/NFR` → Code → `TC-*` IDs |
+| 5 | [TEST_CASES.csv](./docs/TEST_CASES.csv) | `[TEST cần BA viết]` | RFC 4180 Test Case catalog (`TC-024`–`TC-050`) with concrete Test Data across `.NET 8`, `Java 21`, Docker, and Demo suites |
+| 6 | [UAT_REPORT.md](./docs/UAT_REPORT.md) | `[BA ↔ DEV ↔ TEST]` | Defect log (`BUG-007`–`BUG-011` incl. `8.0.5` CVE fix), interactive demo script, UAT sign-off, and 5 STAR interview bullets |
 
 ### Key Project Files
 - [docker-compose.yml](./docker-compose.yml) — Standalone multi-container stack (`PostgreSQL 15`, `Redis 7`, `RabbitMQ 3.13`, `3A`, `3B`)

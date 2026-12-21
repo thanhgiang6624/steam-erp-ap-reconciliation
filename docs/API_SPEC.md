@@ -3,7 +3,7 @@
 > **Role Perspective:** `[DEV cần BA viết]` — Technical Contract & Integration Specification  
 > **Document ID:** `API-FIN-2026-03`  
 > **Project:** `project-3-ap-reconciliation` (`einvoice-gateway` + `ap-reconciliation-engine`)  
-> **Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [02_USER_STORIES_AND_AC.md](./02_USER_STORIES_AND_AC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
+> **Related Docs:** [BRD.md](./BRD.md) | [SRS.md](./SRS.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv) | [UAT_REPORT.md](./UAT_REPORT.md)
 
 > **Conventions:** All REST JSON keys use **`snake_case`** wrapped in **`ApiEnvelope`** (`success`, `code`, `message`, `data` or `errors`, `timestamp` in ISO-8601 UTC `yyyy-MM-ddTHH:mm:ssZ`).
 

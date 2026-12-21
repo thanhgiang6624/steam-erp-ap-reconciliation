@@ -3,7 +3,7 @@
 > **Role Perspective:** `[BA ↔ DEV ↔ TEST]` — Verification Evidence, Demo Walkthrough & Stakeholder Sign-Off  
 > **Document ID:** `UAT-FIN-2026-03`  
 > **Project:** `project-3-ap-reconciliation` (`einvoice-gateway` + `ap-reconciliation-engine`)  
-> **Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [02_USER_STORIES_AND_AC.md](./02_USER_STORIES_AND_AC.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv)
+> **Related Docs:** [BRD.md](./BRD.md) | [SRS.md](./SRS.md) | [API_SPEC.md](./API_SPEC.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv)
 
 ---
 
@@ -70,7 +70,7 @@ Open **`http://localhost:5080`** in your browser and follow the 4 interactive ta
 
 | Role | Scope Signed Off | Status | Date |
 | :--- | :--- | :--- | :--- |
-| **Financial Systems BA** | 6-file BA/DEV/TEST spec suite, `BR-04` BVA, `04_RTM.csv`, Error Taxonomy | **APPROVED** | `2026-12-21` |
+| **Financial Systems BA** | 6-file BA/DEV/TEST spec suite, `BR-04` BVA, `RTM.csv`, Error Taxonomy | **APPROVED** | `2026-12-21` |
 | **Security & QA Lead** | `.NET 8` 8/8 tests, `BUG-007`–`BUG-011`, `NU1903` CVE upgrade (`8.0.5`), Python Demo Suite | **APPROVED (Service 3A + Demo)** | `2026-12-21` |
 | **Backend Lead (Java 21)** | 9 JUnit 5 tests, `data.sql` append-only trigger, RabbitMQ DLQ topology | **CONDITIONAL (Pending Docker `TC-039`/`042`)** | `2026-12-21` |
 | **Chief Accountant** | `BR-04` `±0.5%` tolerance, `DONE`-only GRN rule, `PAYMENT_LOCKED` review workflow | **READY FOR UAT** | `2026-12-21` |

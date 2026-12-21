@@ -3,7 +3,7 @@
 > **Role Perspective:** `[BA hay viết]` — Functional Requirements & Edge-Case Specification  
 > **Document ID:** `US-FIN-2026-03`  
 > **Project:** `project-3-ap-reconciliation` (`einvoice-gateway` + `ap-reconciliation-engine`)  
-> **Related Docs:** [01_BRD_AND_PROCESS_FLOW.md](./01_BRD_AND_PROCESS_FLOW.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
+> **Related Docs:** [BRD.md](./BRD.md) | [API_SPEC.md](./API_SPEC.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv) | [UAT_REPORT.md](./UAT_REPORT.md)
 
 > **Notation Note:** Source paths outside `./docs/` are written as inline code relative to `project-3-ap-reconciliation/` to maintain standalone repository hygiene.
 
@@ -11,7 +11,7 @@
 
 ## 1. INVEST Story Inventory
 
-All 8 User Stories follow **INVEST** (Independent, Negotiable, Valuable, Estimable, Small, Testable) and trace directly to requirements, implementation classes, and `TC-*` cases in [05_TEST_CASES.csv](./05_TEST_CASES.csv).
+All 8 User Stories follow **INVEST** (Independent, Negotiable, Valuable, Estimable, Small, Testable) and trace directly to requirements, implementation classes, and `TC-*` cases in [TEST_CASES.csv](./TEST_CASES.csv).
 
 | Story ID | Persona | Capability | Requirement IDs | Service | Mapped `TC-*` IDs |
 | :--- | :--- | :--- | :--- | :--- | :--- |

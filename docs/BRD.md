@@ -3,7 +3,7 @@
 > **Role Perspective:** `[BA hay viết]` — Compliance & Financial Systems Business Analyst  
 > **Document ID:** `BRD-FIN-2026-03`  
 > **Project:** `project-3-ap-reconciliation` (`einvoice-gateway` + `ap-reconciliation-engine`)  
-> **Related Docs:** [02_USER_STORIES_AND_AC.md](./02_USER_STORIES_AND_AC.md) | [03_API_DATA_AND_ERROR_SPEC.md](./03_API_DATA_AND_ERROR_SPEC.md) | [04_RTM.csv](./04_RTM.csv) | [05_TEST_CASES.csv](./05_TEST_CASES.csv) | [06_UAT_AND_DEFECT_LOG.md](./06_UAT_AND_DEFECT_LOG.md)
+> **Related Docs:** [SRS.md](./SRS.md) | [API_SPEC.md](./API_SPEC.md) | [RTM.csv](./RTM.csv) | [TEST_CASES.csv](./TEST_CASES.csv) | [UAT_REPORT.md](./UAT_REPORT.md)
 
 > **Standalone Hygiene Note:** Code artifacts outside `./docs/` are cited as inline paths relative to the `project-3-ap-reconciliation/` repository root (no parent-relative links).
 
